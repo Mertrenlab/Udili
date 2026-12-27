@@ -6,6 +6,7 @@ Web adresini ya da kısa metni U biçimli çizgi koduna çevirir, telefon kamera
 |---|---|
 | `okuyucu/` | Tarayıcıda çalışan kamera okuyucusu |
 | `uretici/` | Kod üretici |
+| `ekran/` | Yalnızca kodu tam sayfa gösteren ekran (`ekran/#adres`) |
 | `indir/` | Android uygulaması (APK, Android 8 ve üstü) |
 | `ornekler/` | Hazır örnek kodlar |
 | `kaynak/` | Kodlayıcı ve çözücü (`udili.js`), arayüz, Android projesi, testler |

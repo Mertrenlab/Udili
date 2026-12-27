@@ -70,7 +70,7 @@ h1{font-size:28px;line-height:1.1;margin:0}
   <div class="row" id="chips"></div>
   <button id="code" aria-label="Kodu tam ekran göster"></button>
   <p id="info"></p>
-  <div class="row"><button class="pri" id="save">PNG kaydet</button><button id="big">Tam ekran göster</button></div>
+  <div class="row"><button class="pri" id="save">PNG kaydet</button><button id="big">Tam ekran göster</button><a class="btn" id="ekran" target="udili-ekran" hidden>Kod ekranını aç</a></div>
   <label class="sw" id="autoL" hidden><input type="checkbox" id="auto">Adres okununca siteyi sormadan aç</label>
 </div></section>
 <button id="full" hidden aria-label="Tam ekrandan çık"></button>
@@ -79,7 +79,7 @@ h1{font-size:28px;line-height:1.1;margin:0}
 <script id="core">/*CORE*/</script>
 <script>
 {
-const MODE='/*MODE*/';
+const MODE='/*MODE*/',SITE='/*SITE*/'==='1';
 const $=i=>document.getElementById(i),U=self.UDili,A=self.Android||null;
 const mem={get(k){try{return localStorage.getItem('udili.'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('udili.'+k,v)}catch(e){}}};
 const SAMPLES=[['YTÜ','https://www.yildiz.edu.tr'],['Ufuk Sakarya, AVESİS','https://avesis.yildiz.edu.tr/usakarya'],['Kontrol noktası 3','KN-3']];
@@ -96,6 +96,7 @@ function render(){
   try{const e=U.encode(t);$('code').innerHTML=$('full').innerHTML=U.svg(t);$('code').hidden=false;cur=t;$('info').className='';$('info').textContent=(t!==raw?'Kodun içindeki adres: '+t+'. ':'')+e.rows.length+' satır U, '+e.rows.length*16+' kod çizgisi. '+Math.floor((e.parity-2)/2)+' bozuk sembole kadar kendini düzeltir.'}
   catch(e){cur='';$('code').hidden=true;$('info').className='err';$('info').textContent=e.message}
   $('save').disabled=$('big').disabled=!cur;
+  if(SITE){$('ekran').hidden=!cur;$('ekran').href='../ekran/#'+encodeURIComponent(cur);if(cur)mem.set('kod',cur)}
 }
 $('txt').value=mem.get('text')||SAMPLES[1][1];$('txt').oninput=render;
 for(const [n,v] of SAMPLES){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{$('txt').value=v;render()};$('chips').append(b)}

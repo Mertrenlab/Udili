@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>U Dili Kod Ekranı</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:#fff;color:#141414;font:17px/1.4 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;cursor:pointer}
+#k{flex:1;min-height:0;padding:12px}#k svg{display:block;width:100%;height:100%}
+#t{margin:0;padding:0 16px 14px;text-align:center;overflow-wrap:anywhere;color:#5c5c5c}
+</style></head><body>
+<div id="k"></div><p id="t"></p>
+<script id="core">/*CORE*/</script>
+<script>
+{
+// Gosterilecek metin: adresteki # sonrasi; yoksa bu tarayicida ureticide en son yazilan
+const $=i=>document.getElementById(i),DEF='https://avesis.yildiz.edu.tr/usakarya';
+const saved=()=>{try{return localStorage.getItem('udili.kod')}catch(e){return null}};
+function show(){
+  let t='';try{t=decodeURIComponent(location.hash.slice(1))}catch(e){}
+  t=t||saved()||DEF;
+  try{$('k').innerHTML=UDili.svg(t);$('t').textContent=t}catch(e){$('k').textContent='';$('t').textContent=e.message}
+}
+addEventListener('hashchange',show);addEventListener('storage',e=>{if(e.key==='udili.kod')show()});
+document.body.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})};
+const awake=()=>{if(navigator.wakeLock&&!document.hidden)navigator.wakeLock.request('screen').catch(()=>{})};
+awake();document.addEventListener('visibilitychange',awake);show();
+}
+</script></body></html>
