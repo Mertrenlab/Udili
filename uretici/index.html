@@ -61,6 +61,12 @@ h1{font-size:28px;line-height:1.1;margin:0}
 #info.err{color:var(--acc);font-weight:600}
 #full{position:fixed;inset:0;background:#fff;z-index:9;padding:14px;border:0;border-radius:0;cursor:zoom-out}
 #full svg{width:100%;height:100%}
+@media(min-width:900px){
+#make{padding:28px 32px}
+#make>div{max-width:none;height:100%;min-height:480px;grid-template-columns:minmax(300px,380px) minmax(0,1fr);grid-template-rows:repeat(8,auto) 1fr;column-gap:32px}
+#make>div>*{grid-column:1}
+#code{grid-column:2;grid-row:1/-1;height:100%;padding:16px}#code svg{height:100%;max-height:none}
+}
 .sw{display:flex;gap:12px;align-items:center;min-height:44px}.sw input{width:22px;height:22px;accent-color:var(--acc)}
 </style>
 <section id="make" aria-label="Oluştur" hidden><div>
@@ -70,7 +76,7 @@ h1{font-size:28px;line-height:1.1;margin:0}
   <div class="row" id="chips"></div>
   <button id="code" aria-label="Kodu tam ekran göster"></button>
   <p id="info"></p>
-  <div class="row"><button class="pri" id="save">PNG kaydet</button><button id="big">Tam ekran göster</button><a class="btn" id="ekran" target="udili-ekran" hidden>Kod ekranını aç</a></div>
+  <div class="row"><button class="pri" id="save">PNG kaydet</button><button id="big">Tam ekran göster</button></div>
   <label class="sw" id="autoL" hidden><input type="checkbox" id="auto">Adres okununca siteyi sormadan aç</label>
 </div></section>
 <button id="full" hidden aria-label="Tam ekrandan çık"></button>
@@ -464,11 +470,14 @@ function render(){
   try{const e=U.encode(t);$('code').innerHTML=$('full').innerHTML=U.svg(t);$('code').hidden=false;cur=t;$('info').className='';$('info').textContent=(t!==raw?'Kodun içindeki adres: '+t+'. ':'')+e.rows.length+' satır U, '+e.rows.length*16+' kod çizgisi. '+Math.floor((e.parity-2)/2)+' bozuk sembole kadar kendini düzeltir.'}
   catch(e){cur='';$('code').hidden=true;$('info').className='err';$('info').textContent=e.message}
   $('save').disabled=$('big').disabled=!cur;
-  if(SITE){$('ekran').hidden=!cur;$('ekran').href='../ekran/#'+encodeURIComponent(cur);if(cur)mem.set('kod',cur)}
 }
-$('txt').value=mem.get('text')||SAMPLES[1][1];$('txt').oninput=render;
+let start='';if(SITE&&MODE==='make')try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
+$('txt').value=start||mem.get('text')||SAMPLES[1][1];$('txt').oninput=render;
 for(const [n,v] of SAMPLES){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{$('txt').value=v;render()};$('chips').append(b)}
-$('code').onclick=$('big').onclick=()=>{$('full').hidden=false;$('full').focus()};$('full').onclick=()=>$('full').hidden=true;
+const de=document.documentElement;
+$('code').onclick=$('big').onclick=()=>{$('full').hidden=false;$('full').focus();if(SITE&&de.requestFullscreen)de.requestFullscreen().catch(()=>{})};
+$('full').onclick=()=>{$('full').hidden=true;if(document.fullscreenElement)document.exitFullscreen()};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)$('full').hidden=true});
 addEventListener('keydown',e=>{if(e.key==='Escape')$('full').hidden=true});
 let dl=null;if(self.claude&&claude.use)claude.use('downloads').then(d=>{dl=d;if(!d)$('save').hidden=true}).catch(()=>{});
 $('save').onclick=()=>{

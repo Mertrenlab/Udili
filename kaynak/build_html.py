@@ -7,4 +7,3 @@ open('index.html','w').write(s.replace('/*CORE*/',c).replace('/*MODE*/','both').
 for m,(t,d) in D.items():
     h=re.sub('<title>.*?</title>','<title>'+t+'</title>',s);h=re.sub('(<meta name="claude:search" content=")[^"]*',lambda k:k.group(1)+d,h)
     os.makedirs('web/'+m,exist_ok=True);open('web/'+m+'/index.html','w').write(h.replace('/*CORE*/',c).replace('/*MODE*/',m).replace('/*SITE*/','1'))
-os.makedirs('web/ekran',exist_ok=True);open('web/ekran/index.html','w').write(open('ekran.src.html').read().replace('/*CORE*/',c))
