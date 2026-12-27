@@ -1,0 +1,3 @@
+const U=require('../udili.js'),fs=require('fs');const m=JSON.parse(fs.readFileSync('/tmp/f/meta.json')),fd=fs.openSync('/tmp/f/all.raw'),w=1280,h=720,b=Buffer.alloc(w*h),R={};
+m.forEach(([n,t],i)=>{fs.readSync(fd,b,0,w*h,i*w*h);const g=new Uint8Array(b),t0=performance.now(),d=U.decodeGray(g,w,h),dt=performance.now()-t0,r=R[n]??={ok:0,n:0,yanlis:0,ms:0,sat:{}};r.n++;r.ms+=dt;const k=t&&U.encode(t).rows.length;if(t){r.sat[k]??=[0,0];r.sat[k][1]++}if(d){if(d.text===t){r.ok++;r.sat[k][0]++}else r.yanlis++}});
+for(const n in R){const r=R[n];console.log(n.padEnd(11),r.ok+'/'+r.n,'yanlis',r.yanlis,Math.round(r.ms/r.n)+'ms',JSON.stringify(r.sat))}

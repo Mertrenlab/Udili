@@ -1,0 +1,8 @@
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');const http=require('http'),fs=require('fs'),U=require('../udili.js');
+(async()=>{const srv=http.createServer((q,r)=>{r.setHeader('content-type','text/html');const f='web'+q.url+'/index.html';fs.existsSync(f)?r.end(fs.readFileSync(f)):(r.statusCode=404,r.end())}).listen(8124);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture=/tmp/f/avesis.y4m']});
+const c=await b.newContext({viewport:{width:393,height:780},deviceScaleFactor:1,isMobile:true,hasTouch:true,permissions:['camera']}),er=[];
+const p=await c.newPage();p.on('pageerror',e=>er.push(e.message));await p.goto('http://localhost:8124/scan');await p.screenshot({path:'/tmp/f/w1.png'});await p.click('#go');await p.waitForSelector('#res:not([hidden])',{timeout:20000});console.log('okuyucu',await p.textContent('#rt'),'sekme gizli',await p.isHidden('nav'));
+const q=await c.newPage();q.on('pageerror',e=>er.push(e.message));await q.goto('http://localhost:8124/make');
+for(const t of ['yildiz.edu.tr','avesis.yildiz.edu.tr/usakarya','KN-3','https://www.yildiz.edu.tr']){await q.fill('#txt',t);const same=await q.evaluate(()=>document.querySelector('#code').innerHTML);console.log(t,'->',await q.textContent('#info'))}
+await q.fill('#txt','yildiz.edu.tr');await q.screenshot({path:'/tmp/f/w2.png'});console.log('sekme gizli',await q.isHidden('nav'),'hatalar',er);await b.close();srv.close()})().catch(e=>{console.error(e);process.exit(1)})
