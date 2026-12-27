@@ -1,15 +1,32 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><title>Robotik U Dili</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="tr"><head><meta charset="utf-8"><script>onhashchange=()=>{if(/^#[0-9a-z]{5}$/.test(location.hash))location.replace('rapor/'+location.hash)};onhashchange()</script>
+<title>U Dili destekli otonom fabrika denetim robotu</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&display=swap"><link rel="stylesheet" href="lib/tema.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#fff;color:#141414;font:17px/1.55 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:36px 18px 56px}h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0 0 12px}p{max-width:60ch}
-img{display:block;width:min(100%,420px);margin:22px 0}nav{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}
-a{color:#b52f0b}nav a{flex:1 1 200px;text-align:center;padding:15px 18px;border-radius:10px;border:1.5px solid #141414;color:#141414;font-weight:600;text-decoration:none}nav a:first-child{background:#d2380f;border-color:#d2380f;color:#fff}
-a:focus-visible{outline:3px solid #141414;outline-offset:3px}small{color:#5c5c5c;font-size:15px}
-</style></head><body><main>
-<h1>Robotik U Dili</h1>
-<p>Web adresini U biçimli çizgi koduna çevir, telefon kamerasıyla okut, site açılsın.</p>
-<nav><a href="okuyucu/">Okuyucuyu aç</a><a href="uretici/">Kod üret ve göster</a><a href="indir/U-Dili-Okuyucu.apk" download>Android uygulaması (APK)</a></nav>
-<p>Denemek için bu kodu okut:</p><img src="ornekler/avesis.png" alt="avesis.yildiz.edu.tr/usakarya adresini taşıyan U Dili kodu">
-<p><small>Yöntem: Prof. Dr. Ufuk Sakarya, <a href="https://patents.google.com/patent/WO2024063722A1/en">WO2024063722A1</a> ve <a href="https://doi.org/10.1007/s11760-023-02713-w">SIViP 18(1), 2024</a>. Bu yazılım yayımlanmış tarife göre yapılmış bağımsız bir öğrenci çalışmasıdır. Çok satırlı yerleşim, karakter tablosu ve hata düzeltme bu çalışmanın eklemesidir.</small></p>
-</main></body></html>
+.ic{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+#ust{position:relative;min-height:min(86vh,760px);display:flex;align-items:flex-end;background:#cfd2cc url(gorsel/robotlar.jpg) 70% 40%/cover}
+#ust .k{background:#fff;padding:26px 30px 28px;border-radius:14px 14px 0 0;max-width:620px}
+h1{font-size:clamp(31px,4.6vw,48px)}#ust p{font-size:18px;margin:12px 0 20px}.bt{display:flex;flex-wrap:wrap;gap:10px}
+section{padding:56px 0 0}h2{font-size:clamp(25px,3vw,33px);margin-bottom:22px}
+.ad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}.ad img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block;margin-bottom:12px}.ad h3{font-size:20px;margin-bottom:6px}.ad p{margin:0;color:var(--mut)}
+.ar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1.5px solid var(--ink)}.ar a{color:inherit;text-decoration:none;padding:18px 20px 22px 0;border-bottom:1px solid var(--line)}.ar b{display:block;font-size:20px;color:var(--acc);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px;margin-bottom:4px}.ar span{color:var(--mut)}
+table{border-collapse:collapse;width:100%;max-width:820px}th,td{text-align:right;padding:11px 0 11px 14px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left;padding-left:0}thead th{color:var(--mut);font-size:15px;font-weight:600}tbody th{font-weight:600}
+.nt{color:var(--mut);max-width:70ch}footer{margin-top:60px;padding:28px 0 44px;background:var(--soft);font-size:15px}footer p{max-width:80ch;margin:0 0 8px}
+@media(max-width:760px){#ust{min-height:82vh;background-position:86% 0;background-size:auto 62%;background-repeat:no-repeat}#ust .k{margin:0 -16px;border-radius:14px 14px 0 0;padding:20px 18px 22px;max-width:none}#ust p{font-size:16px}.ad,.ar{grid-template-columns:minmax(0,1fr)}th,td{font-size:15px;padding-left:8px}}
+</style></head><body>
+<div id="ust"><div class="ic" style="width:100%"><div class="k"><h1>U Dili destekli otonom fabrika denetim robotu</h1><p>Robot fabrikayı dolaşır, U Dili etiketlerinden yerini doğrular, makinelerin sıcaklığını ölçer ve bulduğu arızayı ikinci robota ekranından söyler.</p><div class="bt"><a class="btn pri" href="demo/">Simülasyonu aç</a><a class="btn" href="robot/">Robot tasarımı</a></div></div></div></div>
+<main class="ic">
+<section><h2>Bir görev nasıl geçiyor</h2><div class="ad">
+<div><img src="gorsel/okuma.jpg" alt="Denetçi robot kazanın önündeki U Dili etiketini okuyor"><h3>Okur ve yerini düzeltir</h3><p>Denetçi her noktada duvardaki U Dili kodunu kamerasıyla okur. Kodun görüntüdeki köşelerinden kendi konum hatasını bulup düzeltir, sonra sıcaklığı ölçer.</p></div>
+<div><img src="gorsel/ekran.jpg" alt="Denetçi robot sonucu ekranında U Dili koduyla gösteriyor, Yardımcı okuyor"><h3>Arızayı U Dili ile söyler</h3><p>Tur bitince arızalı noktaları ekranında kod olarak gösterir. Yardımcı bu ekranı kamerasıyla okur. Aralarında kablosuz bağlantı yoktur.</p></div>
+<div><img src="gorsel/mudahale.jpg" alt="Yardımcı robot kompresörü soğutuyor"><h3>Yardımcı müdahale eder</h3><p>Yardımcı arızalı makineye gider, etiketi okuyup doğru yerde olduğunu anlar ve soğutur. Görev raporu da bir U Dili kodudur, telefonla okutulur.</p></div></div></section>
+<section><h2>Araçlar</h2><div class="ar"><a href="demo/"><b>Simülasyon</b><span>Arıza ver, engel koy, ışığı boz, robotu izle</span></a><a href="okuyucu/"><b>Okuyucu</b><span>U Dili kodunu telefon kamerasıyla oku</span></a><a href="uretici/"><b>Kod üretici</b><span>Web adresini ya da metni koda çevir</span></a><a href="robot/"><b>Robot tasarımı</b><span>İki robotu döndür, parçalarına ayır</span></a><a href="indir/U-Dili-Okuyucu.apk" download><b>Android uygulaması</b><span>Okuyucunun telefona kurulan hâli (APK)</span></a><a href="https://github.com/Mertrenlab/Udili"><b>Kaynak kod</b><span>GitHub deposu</span></a></div></section>
+<section><h2>Simülasyon test sonuçları</h2><table><thead><tr><th>Işık</th><th>Görev</th><th>Okunan etiket</th><th>Bulunan arıza</th><th>Çarpma</th><th>Konum hatası</th></tr></thead><tbody>
+<tr><th>Normal</th><td>40</td><td>200 / 200</td><td>65 / 65</td><td>0</td><td>3,8 → 0,8 cm</td></tr>
+<tr><th>Loş</th><td>30</td><td>150 / 150</td><td>45 / 45</td><td>0</td><td>4,0 → 0,8 cm</td></tr>
+<tr><th>Etikette parlama</th><td>30</td><td>150 / 150</td><td>42 / 42</td><td>0</td><td>4,3 → 0,9 cm</td></tr></tbody></table>
+<p class="nt">Konum hatası, etiketi okumadan önceki ve sonraki ortalamadır; okuduktan sonraki en büyük hata 3,7 cm. Parlamada çekilen 424 karenin 202’si ilk bakışta okunamadı, robot yana kayıp başka açıdan okudu. Verilen arızalar en az 6 °C, karar eşiği 3,5 °C.</p>
+<p class="nt">Robot kamerasının gördüğü her kare 3B sahneden çizilir ve sitedeki okuyucunun aynısıyla çözülür. Yine de bunlar simülasyon sonuçlarıdır. Robotlar henüz üretilmedi, gerçek kamera ve basılı etiketle ölçüm yapılmadı.</p></section>
+</main>
+<footer><div class="ic"><p>Yöntem: Prof. Dr. Ufuk Sakarya, Robotik U Dili, <a href="https://patents.google.com/patent/WO2024063722A1/en">WO2024063722A1</a> ve <a href="https://doi.org/10.1007/s11760-023-02713-w">SIViP 18(1), 2024</a>. Okuyucu ve kodlayıcı yayımlanmış tarife göre bağımsız yazıldı. U’ları alt alta dizmek, karakter tablosu ve hata düzeltme bu çalışmanın eklemesidir.</p><p>YTÜ Elektronik ve Haberleşme Mühendisliği, Tasarım Projesi. Ahmet Yurdakul, Mert Yılmaz. Yazılım yapay zekâ destekli araçlarla geliştirildi.</p></div></footer>
+</body></html>
