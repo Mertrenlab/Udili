@@ -39,6 +39,33 @@ Harf sırası bu çalışmanın seçimidir. Başka bir tabloyla uyum gerekirse y
 - p yedek çubuk, yeri bilinmeyen (p - 3) / 2 yanlış çubuğu düzeltir. 3 yedek, rastgele bir şeklin kod sanılmasını önlemeye ayrılmıştır.
 - Alt alta birden çok U varsa gövde tipi satırın yerini söyler: ilk satır iki yanda, ara satırlar sağda, son satır solda çıkıntılıdır.
 
+- Tek satırlı kod ile ara satır aynı gövde tipindedir. Okuyucu bu yüzden tek satırın altının boş olduğuna da bakar; değilse kodun yalnız bir parçası görünüyordur ve okumaz.
+- Okuyucu, denge çubuğunun kurala göre seçildiğini de denetler. Kurala uymayan blok kabul edilmez.
+
+## Örnek: "a" harfinin yolculuğu
+
+`kodla('a')` sekiz çubuk üretir (yukarı, aşağı):
+
+| Çubuk | 1 | 2 | 3 | 4 - 8 |
+|---|---|---|---|---|
+| Değer | 1, 0 | 6, 1 | 0, 1 | 4,1  2,4  6,3  6,0  3,4 |
+| Görev | "a" | boşluk (dolgu) | denge | Reed-Solomon yedekleri |
+
+Bir karakter bir çubuktur, ama en kısa etikette bile denge ve yedek çubukları bulunur. 5 yedek, yanlış ölçülen 1 çubuğu düzeltir.
+
+Okuma ters yönde gider: `uBulucu` gövdeyi bulur, `inceAyar` homografiyi düzeltir, `cubukOlcer` sekiz çubuğun boylarını ölçer, `reedSolomon` yanlış ölçülen çubuğu düzeltir, `alfabe` ilk iki çubuğu "a" ve boşluk olarak okur, sondaki boşluk atılır.
+
+## Konum bulma (`lib/sim.js`, `solvePose`)
+
+    yukarıdan bakış                  kameranın gördüğü
+
+      duvar ====[etiket]====           1 +--------+ 2
+                   ^                     |  kod   |
+                   | 0,7 m               |        |
+                 [robot] -> th         4 +--------+ 3
+
+Etiketin duvardaki yeri ve boyu bilinir. Okuyucu dört köşenin görüntüdeki yerini verir. Robotun (x, y, th) tahmini, bu köşeleri aynı yere düşürecek biçimde Gauss-Newton ile düzeltilir.
+
 ## Derleme ve testler
 
     npm i -g esbuild

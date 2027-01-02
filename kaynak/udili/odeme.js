@@ -12,6 +12,7 @@
  * Reed-Solomon ile IBAN'ın kendi sağlama basamakları görür. Referans no açıklama alanına yazılabilir.
  */
 const KALIP = /^tr\d{24}\/[^/]+(\/[^/]*){0,2}$/;
+const TUTAR = /^\d{1,9}(,\d{1,2})?$/;
 const EN_UZUN_AD = 26;
 const EN_UZUN_ACIKLAMA = 40;
 
@@ -31,7 +32,7 @@ export function odemeMetni({ iban, ad, tutar = '', aciklama = '' }) {
   const alici = sadelestir(ad);
   if (alici.length < 2 || alici.length > EN_UZUN_AD) throw new Error(`Ad soyad 2-${EN_UZUN_AD} karakter olmalı`);
   const miktar = String(tutar).trim().replace('.', ',');
-  if (miktar && !/^\d{1,9}(,\d{1,2})?$/.test(miktar)) throw new Error('Tutar hatalı');
+  if (miktar && !TUTAR.test(miktar)) throw new Error('Tutar hatalı');
   const not = sadelestir(aciklama);
   if (not.length > EN_UZUN_ACIKLAMA) throw new Error(`Açıklama en çok ${EN_UZUN_ACIKLAMA} karakter olmalı`);
   return [iban.replace(/\s/g, '').toLowerCase(), alici, miktar, not].join('/').replace(/\/+$/, '');
@@ -41,7 +42,7 @@ export function odemeMetni({ iban, ad, tutar = '', aciklama = '' }) {
 export function odemeOku(metin) {
   if (!KALIP.test(metin)) return null;
   const [iban, ad, tutar = '', aciklama = ''] = metin.split('/');
-  if (!ibanGecerli(iban)) return null;
+  if (!ibanGecerli(iban) || (tutar && !TUTAR.test(tutar))) return null;
   return {
     iban: iban.toUpperCase().replace(/(.{4})(?=.)/g, '$1 '),
     ad: ad.toLocaleUpperCase('tr'),

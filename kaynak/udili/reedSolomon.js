@@ -33,6 +33,20 @@ export function yedekHesapla(veri, yedekSayisi) {
   return kalan.slice(veri.length).map(GF49.eksi);
 }
 
+/**
+ * Bir bloğu tamamlar: veri + denge çubuğu + yedekler.
+ * Boyu (0, 0) olan çubuk çizilemez. Bu yüzden yedeklerin hiçbirini 0 yapmayan EN KÜÇÜK denge değeri seçilir.
+ * Her yedek en çok bir denge değerini yasaklar, uygun bir değer her zaman vardır.
+ * Okuyucu aynı hesabı yapıp karşılaştırır: kurala uymayan blok bizim kodumuz değildir.
+ */
+export function blokTamamla(veri, yedekSayisi) {
+  for (let denge = 1; denge < GF49.boyut; denge++) {
+    const yedek = yedekHesapla([...veri, denge], yedekSayisi);
+    if (yedek.every((y) => y !== 0)) return [...veri, denge, ...yedek];
+  }
+  throw new Error('Denge çubuğu bulunamadı');
+}
+
 function sendromlar(blok, yedekSayisi) {
   const tersSira = [...blok].reverse();
   return Array.from({ length: yedekSayisi }, (_, i) => degerlendir(tersSira, GF49.alfaUssu(i)));

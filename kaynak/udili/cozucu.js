@@ -4,13 +4,13 @@
  *   eşikle -> koyu bölgeler -> U adayları -> alt alta U'ları grupla -> ince ayar
  *   -> çubuk boylarını ölç -> Reed-Solomon ile düzelt -> metne çevir
  */
-import { EN_COK_SATIR, GOVDE, ORAN, SATIR_ARALIGI, YARIM_GOVDE, cubukKodu, cubukX, uGenisligi } from './dil.js';
+import { EN_COK_SATIR, GOVDE, ORAN, SATIR_ARALIGI, SATIR_BOSLUGU, YARIM_GOVDE, cubukKodu, cubukX, uGenisligi } from './dil.js';
 import { cubuklariMetneCevir } from './alfabe.js';
 import { boylariOlc, profilleriCikar } from './cubukOlcer.js';
-import { bolgeleriBul, esikle, geriTasi, homografiBul, tasi } from './goruntu.js';
+import { bolgeleriBul, esikle, geriTasi, homografiBul, ornekle, tasi } from './goruntu.js';
 import { inceAyar } from './inceAyar.js';
 import { etiketBoyutu, planYap } from './plan.js';
-import { SAGLAMA, duzelt } from './reedSolomon.js';
+import { SAGLAMA, blokTamamla, duzelt } from './reedSolomon.js';
 import { disKoseler, uAdaylari, yerindeU } from './uBulucu.js';
 
 /** Eşikleme ayarları: [görüntünün kısa kenarı / yarıçap, pay]. Sırayla denenir. */
@@ -43,6 +43,8 @@ function cubuklariCoz(boylar, guven, plan) {
       if (sonuc) break;
     }
     if (!sonuc || sonuc.blok.includes(0)) return null; // (0, 0) çubuğu olamaz
+    const veri = sonuc.blok.slice(0, plan.veriSayisi);
+    if (blokTamamla(veri, plan.yedekSayisi).some((kod, i) => kod !== sonuc.blok[i])) return null; // denge kuralı
     duzeltilen += sonuc.duzeltilen;
     for (let i = 0; i < plan.veriSayisi; i++) metinKodlari[i * plan.blokSayisi + b] = sonuc.blok[i];
   }
@@ -134,6 +136,21 @@ function satirAraligiBul(grup) {
   return [ust.sira + (ust.aday.govde === GOVDE.IKI_YAN ? 0 : 1), alt.sira - (alt.aday.govde === GOVDE.SOL ? 0 : 1)];
 }
 
+/**
+ * Tek satırlı kod ile çok satırlı kodun ara satırı aynı gövde tipindedir. Ara satırın altında, 1 birim
+ * sonra alttaki U'nun sınır çizgileri başlar; tek satırlı kodun altı ise boştur. Orası dolu ya da tümüyle
+ * kadraj dışıysa kodun yalnız bir parçası görünüyordur, okunmaz.
+ */
+function altiBos(goruntu, H, cubukSayisi) {
+  const bak = (x, y) => ornekle(goruntu, tasi(H, x, y));
+  const altSinir = -(YARIM_GOVDE + ORAN + SATIR_BOSLUGU + 0.25);
+  const sag = uGenisligi(cubukSayisi);
+  const koyu = (bak(0, 1) + bak(sag, 1)) / 2;
+  const acik = bak(0.75, 1);
+  const gorunen = [bak(0, altSinir), bak(sag, altSinir)].filter((v) => v >= 0);
+  return gorunen.some((v) => v > (koyu + acik) / 2); // ara satırda ikisi de koyu olurdu
+}
+
 function grubuCoz(goruntu, grup) {
   const { cubukSayisi } = grup[0].aday;
   let H = ortakHomografi(grup);
@@ -152,6 +169,8 @@ function grubuCoz(goruntu, grup) {
   const siralar = Array.from({ length: ust - alt + 1 }, (_, i) => ust - i);
   const plan = siralar.length <= EN_COK_SATIR && planYap(cubukSayisi, siralar.length);
   if (!plan) return null;
+
+  if (siralar.length === 1 && !altiBos(goruntu, H, cubukSayisi)) return null;
 
   const oku = (homografiSec) => {
     const profiller = siralar.map((s) => profilleriCikar(goruntu, homografiSec(s), cubukSayisi, s * SATIR_ARALIGI));

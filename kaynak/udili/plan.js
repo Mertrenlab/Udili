@@ -44,6 +44,8 @@ export const etiketBoyutu = ({ cubukSayisi, satirSayisi }) => ({
  * (en uzaktan o okunur). secenek.cubukSayisi verilirse satırlar o genişlikte olur.
  */
 export function planSec(gereken, { cubukSayisi } = {}) {
+  if (cubukSayisi && !CUBUK_SAYILARI.includes(cubukSayisi))
+    throw new Error('Çubuk sayısı şunlardan biri olmalı: ' + CUBUK_SAYILARI.join(', '));
   let secilen = null;
   let enKucuk = Infinity;
   for (const c of cubukSayisi ? [cubukSayisi] : CUBUK_SAYILARI) {

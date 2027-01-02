@@ -84,7 +84,7 @@ function altKoseAra(goruntu, ust, digerUst, alt) {
     ornekle(goruntu, [ust[0] + (alt[0] - ust[0]) * t + ic[0] * yan, ust[1] + (alt[1] - ust[1]) * t + ic[1] * yan]);
   const pay = [0.2, 0.35, 0.5, 0.65];
   const koyu = medyan(pay.map((t) => bak(t, 1)));
-  const acik = medyan(pay.map((t) => bak(t, -2.5)));
+  const acik = medyan(pay.map((t) => bak(t, -1.2)));
   if (koyu < 0 || acik - koyu < EN_AZ_KONTRAST) return null;
   const adim = 0.5 / uzaklik(ust, alt);
   for (let t = 0.65; t < 1.4; t += adim) {
@@ -98,7 +98,7 @@ function* olasiDortgenler(goruntu, zarf, cevre, hosgoru) {
   const kose = sadelestir(zarf, Math.max(1, cevre * hosgoru));
   const kenarlar = kose
     .map((a, i) => ({ a, b: kose[(i + 1) % kose.length] }))
-    .filter(({ a, b }) => uzaklik(a, b) > cevre * 0.028);
+    .filter(({ a, b }) => uzaklik(a, b) > cevre * 0.018);
   const n = kenarlar.length;
   if (n < 4) return;
   const kenar = (i) => kenarlar[(i + n) % n];

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../lib/OrbitControls.js';
 import { RoomEnvironment } from '../lib/RoomEnvironment.js';
-import { World, KN, HALL, CAM, DOCK, etiketMetni } from '../lib/sim.js';
+import { World, KN, HALL, CAM, DOCK, etiketMetni, arizaVerildi, rng } from '../lib/sim.js';
 import { buildPlant, buildCrate } from '../lib/plant.js';
 import { buildRobot } from '../lib/robot.js';
 const $ = (i) => document.getElementById(i),
@@ -106,7 +106,8 @@ for (let i = 0; i < 256; i++) {
   G[i] = 255 * Math.min(1, l <= 0.0031308 ? 12.92 * l : 1.055 * l ** (1 / 2.4) - 0.055);
 }
 const NZ = new Float32Array(65536);
-for (let i = 0; i < 65536; i++) NZ[i] = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.283 * Math.random());
+let kameraRastgele = rng(1); // kamera gürültüsü ve parlama; her görevde tohumdan yeniden kurulur
+for (let i = 0; i < 65536; i++) NZ[i] = kameraRastgele.n();
 const LIGHT = {
   normal: { te: 1 / 120, g: 1, n: 3 },
   los: { te: 1 / 30, g: 0.42, n: 11 },
@@ -144,7 +145,7 @@ function shoot(r, quick) {
   me.visible = true;
   const g = new Uint8Array(CAM.w * CAM.H),
     D = img.data,
-    z0 = (Math.random() * 65536) | 0;
+    z0 = (kameraRastgele() * 65536) | 0;
   let gx = 0,
     gy = 0,
     gr = 0;
@@ -237,6 +238,7 @@ const face = { d: '', y: '' };
 function reset() {
   gen++;
   W = new World(seed);
+  kameraRastgele = rng(seed + 7919);
   evn = 0;
   $('log').textContent = '';
   $('son').hidden = true;
@@ -249,7 +251,7 @@ function reset() {
   setText('kd', 'Görev başlamadı');
   $('kd').className = '';
   $('ne').textContent = 'Denetçi beş noktayı dolaşacak, arızayı bulup Yardımcı’ya ekranından söyleyecek.';
-  gl = [Math.random() - 0.5, Math.random() - 0.5];
+  gl = [kameraRastgele() - 0.5, kameraRastgele() - 0.5];
   W.shots = 0;
   W.miss = 0;
   list();
@@ -425,9 +427,11 @@ function finish() {
     f = W.kn.filter((k) => k.fixed).length,
     ok = W.kn.filter((k) => k.e0 !== null),
     av = (a) => (ok.length ? num((ok.reduce((s, k) => s + k[a], 0) / ok.length) * 100) : '-');
-  $('sb').textContent = n ? n + ' arıza bulundu, ' + f + ' giderildi' : 'Görev bitti, arıza yok';
+  const okunamayan = W.kn.length - ok.length;
+  const sonuc = n ? n + ' arıza bulundu, ' + f + ' giderildi' : okunamayan ? 'Denetim eksik kaldı' : 'Görev bitti, arıza yok';
+  $('sb').textContent = sonuc + (okunamayan ? ', ' + okunamayan + ' nokta ölçülemedi' : '');
   const D = [
-    ['Verilen arıza', W.kn.filter((k) => k.truth ?? k.add > 0).length],
+    ['Verilen arıza', W.kn.filter(arizaVerildi).length],
     ['Okunan etiket', ok.length + ' / 5'],
     ['Hareket hâlinde okunan', W.kn.filter((k) => k.moving).length + ' / 5'],
     ['Konum hatası, okumadan önce', av('e0') + ' cm'],
@@ -660,7 +664,7 @@ window.__t = {
       e0: W.kn.map((k) => k.e0 && +(k.e0 * 100).toFixed(1)),
       e1: W.kn.map((k) => k.e1 && +(k.e1 * 100).toFixed(1)),
       temas: W.d.contacts + W.y.contacts,
-      verilen: W.kn.filter((k) => k.truth ?? k.fixed).length,
+      verilen: W.kn.filter(arizaVerildi).length,
       eksik: W.kn.filter((k) => k.add > 0).length,
       bulunan: W.kn.filter((k) => k.bad).length,
       giderilen: W.kn.filter((k) => k.fixed).length,

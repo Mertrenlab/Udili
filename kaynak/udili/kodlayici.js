@@ -16,22 +16,8 @@ import {
   yukariBoy,
 } from './dil.js';
 import { BOSLUK, metniCubuklaraCevir } from './alfabe.js';
-import { GF49 } from './cisim.js';
 import { etiketBoyutu, planSec } from './plan.js';
-import { yedekHesapla } from './reedSolomon.js';
-
-/**
- * Bir bloğu tamamlar: veri + denge çubuğu + yedekler.
- * Boyu (0, 0) olan çubuk çizilemez. Yedeklerden biri 0 çıkarsa denge çubuğunun başka bir değeri denenir.
- * Her yedek en çok bir denge değerini yasaklar, bu yüzden uygun bir değer her zaman vardır.
- */
-function blokTamamla({ yedekSayisi }, veri) {
-  for (let denge = 1; denge < GF49.boyut; denge++) {
-    const yedek = yedekHesapla([...veri, denge], yedekSayisi);
-    if (yedek.every((y) => y !== 0)) return [...veri, denge, ...yedek];
-  }
-  throw new Error('Denge çubuğu bulunamadı');
-}
+import { blokTamamla } from './reedSolomon.js';
 
 /** Metni kodlar. Dönüş: { metin, plan, satirlar: [{ govde, cubuklar: [[yukari, asagi], ...] }] } */
 export function kodla(metin, secenek = {}) {
@@ -45,8 +31,8 @@ export function kodla(metin, secenek = {}) {
 
   const bloklar = Array.from({ length: plan.blokSayisi }, (_, b) =>
     blokTamamla(
-      plan,
       veri.filter((_, i) => i % plan.blokSayisi === b),
+      plan.yedekSayisi,
     ),
   );
   const cubuklar = [];

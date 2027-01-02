@@ -19,7 +19,24 @@ rng = np.random.default_rng(5); etiket = k.etiketleri_ciz([sys.argv[1]])[0]
 for i in range(30):
     sys.stdout.buffer.write((k.arka_plan(rng) if i < 10 else k.kare_uret(etiket, (460, 20, 1.1, 0, 5, .3), rng)).tobytes())`;
   const kareler = spawnSync('python3', ['-c', betik, metin], { maxBuffer: 1e9 }).stdout;
-  const secenek = ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', '1280x720', '-r', '10', '-i', '-', '-pix_fmt', 'yuv420p', dosya];
+  const secenek = [
+    '-y',
+    '-loglevel',
+    'error',
+    '-f',
+    'rawvideo',
+    '-pix_fmt',
+    'gray',
+    '-s',
+    '1280x720',
+    '-r',
+    '10',
+    '-i',
+    '-',
+    '-pix_fmt',
+    'yuv420p',
+    dosya,
+  ];
   spawnSync('ffmpeg', secenek, { input: kareler });
 }
 
@@ -27,7 +44,12 @@ async function tarayiciAc(video) {
   const bayraklar = ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
   if (video) bayraklar.push('--use-file-for-fake-video-capture=' + video);
   const tarayici = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: bayraklar });
-  const baglam = await tarayici.newContext({ viewport: { width: 393, height: 800 }, isMobile: true, hasTouch: true, permissions: ['camera'] });
+  const baglam = await tarayici.newContext({
+    viewport: { width: 393, height: 800 },
+    isMobile: true,
+    hasTouch: true,
+    permissions: ['camera'],
+  });
   const sayfa = await baglam.newPage();
   sayfa.on('pageerror', (e) => console.log('SAYFA HATASI', e.message));
   return { tarayici, sayfa };
@@ -35,15 +57,40 @@ async function tarayiciAc(video) {
 
 (async () => {
   fs.mkdirSync(KLASOR, { recursive: true });
-  for (const [ad, metin] of [['adres', ADRES], ['odeme', ODEME]]) {
+  for (const [ad, metin] of [
+    ['adres', ADRES],
+    ['odeme', ODEME],
+  ]) {
     const video = path.join(KLASOR, ad + '.y4m');
     kameraVideosu(metin, video);
     const { tarayici, sayfa } = await tarayiciAc(video);
     await sayfa.goto(KOK + 'okuyucu/');
     await sayfa.click('#go');
     await sayfa.waitForSelector('#res:not([hidden])', { timeout: 30000 });
-    console.log('okuyucu', ad, '->', await sayfa.textContent('#rt'), '|', await sayfa.textContent('#ri'), '|', await sayfa.getAttribute('#open', 'href'));
+    console.log(
+      'okuyucu',
+      ad,
+      '->',
+      await sayfa.textContent('#rt'),
+      '|',
+      await sayfa.textContent('#ri'),
+      '|',
+      await sayfa.getAttribute('#open', 'href'),
+    );
     await sayfa.screenshot({ path: path.join(KLASOR, 'okuyucu_' + ad + '.png') });
+    await tarayici.close();
+  }
+  // Android uygulamasının sayfası (kaynak/derle.py üretir); telefondaki köprü burada taklit edilir
+  const android = path.join(__dirname, '../android/sayfa.html');
+  if (fs.existsSync(android)) {
+    const { tarayici, sayfa } = await tarayiciAc(path.join(KLASOR, 'adres.y4m'));
+    await sayfa.addInitScript(() => (window.Android = { open() {}, copy: () => true, savePng: (ad) => ad + ' kaydedildi' }));
+    await sayfa.goto(KOK + 'kaynak/android/sayfa.html');
+    await sayfa.waitForSelector('#res:not([hidden])', { timeout: 30000 });
+    console.log('android okuyucu ->', await sayfa.textContent('#rt'));
+    await sayfa.click('#tMake');
+    await sayfa.click('#save');
+    console.log('android üretici ->', await sayfa.textContent('#info'));
     await tarayici.close();
   }
   const { tarayici, sayfa } = await tarayiciAc();
