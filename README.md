@@ -4,34 +4,55 @@ Canlı: https://mertrenlab.github.io/Udili/
 
 Robot fabrikayı dolaşır, U Dili etiketlerinden konumunu düzeltir, sıcaklık ölçer ve bulduğu arızayı ikinci robota ekranındaki U Dili koduyla bildirir. Depoda ayrıca telefonda çalışan U Dili okuyucusu ve kod üretici vardır.
 
+**Kodu incelemek için buradan başlayın: [kaynak/KOD_REHBERI.md](kaynak/KOD_REHBERI.md)**
+
 | Klasör | İçerik |
 |---|---|
-| `demo/` | 3B fabrika simülasyonu |
-| `robot/` | İki robotun tasarımı |
-| `rapor/` | Görev sonu kodunun telefonda açtığı rapor |
-| `lib/` | Simülasyon çekirdeği (`sim.js`), robot ve fabrika modelleri, çözücü, three.js |
-| `okuyucu/` | Tarayıcıda çalışan kamera okuyucusu |
-| `uretici/` | Kod üretici; kodu büyük ve tam ekran gösterir |
+| `kaynak/udili/` | Kodlayıcı ve okuyucu, her iş ayrı dosyada |
+| `kaynak/testler/` | Testler ve yapay kamera görüntüsü üreticisi |
+| `kaynak/android/` | Android projesi |
+| `demo/`, `robot/`, `rapor/` | 3B simülasyon, robot tasarımı, telefonda açılan görev raporu |
+| `lib/` | Simülasyon çekirdeği (`sim.js`), robot ve fabrika modelleri, three.js. `lib/udili.js` derlenmiş çıktıdır |
+| `okuyucu/`, `uretici/` | Tarayıcıda çalışan okuyucu ve kod üretici (derlenmiş) |
 | `indir/` | Android uygulaması (APK, Android 8 ve üstü) |
 | `ornekler/` | Hazır örnek kodlar |
-| `kaynak/` | Kodlayıcı ve çözücü (`udili.js`), arayüz, Android projesi, testler |
+
+## Kod
+
+- Oran 6: çubuk yukarı 0-6, aşağı 0-6 birim uzanır. 7 x 7 - 1 = 48 değer, yani bir çubuk bir karakterdir.
+- 29 Türkçe harf, q w x, rakamlar, boşluk ve `. , : /` tek çubuktur. Büyük harfler ve `https://`, `.edu.tr` gibi adres parçaları iki çubuktur.
+- GF(49) üzerinde Reed-Solomon hata düzeltme vardır.
+- Örnek ödeme düzeni (`odeme.js`), TR Karekod'daki IBAN, ad soyad ve tutar alanlarını taşır. Banka sistemlerine bağlı değildir.
+
+Sürüm 2, sürüm 1 kodlarını okumaz.
 
 ## Yöntem ve katkı
 
-U yapısı, yardımcı çizgi, n = 4 ve 8 tabanı Prof. Dr. Ufuk Sakarya'nın yayımlanmış yöntemindendir: WO2024063722A1 ve *Signal, Image and Video Processing* 18(1), 2024, doi:10.1007/s11760-023-02713-w.
-
-Alt alta 2-7 satır U, karakter tablosu, GF(64) Reed-Solomon hata düzeltme ve maske bu çalışmanın eklemesidir. Yazılım bağımsız bir gerçeklemedir; yöntemin geliştiricisinin yazılımıyla uyumlu olduğu iddia edilmez.
+- Robotik U Dili: Prof. Dr. Ufuk Sakarya, WO2024063722A1 ve *Signal, Image and Video Processing* 18(1), 2024, doi:10.1007/s11760-023-02713-w.
+- İki yönlü çubuk, kod çarpanı ve gövde tipleri: Yasemin Yılmazoğlu, *Araç İçi Haberleşme Sistemleri ve Trafik İşaretlerinin Otomatizasyonu*, yüksek lisans tezi, YTÜ, 2025, 3. bölüm.
+- Oran 6, 48 karakterlik alfabe ve adres kısaltmalarının korunması Prof. Dr. Ufuk Sakarya'nın önerisidir.
+- Harf sırası, denge çubuğu, Reed-Solomon düzeni, satırların yerleşimi ve okuyucu bu çalışmanındır. Yazılım bağımsız bir gerçeklemedir; yöntemin geliştiricisinin yazılımıyla uyumlu olduğu iddia edilmez.
 
 ## Test
 
-Eğik, bulanık, gürültülü ve gölgeli 2400 yapay görüntünün 2373'ü doğru okundu. Kod içermeyen 200 görüntü dahil yanlış okuma olmadı. Gerçek kamera ile ölçüm henüz yapılmadı.
+Yapay kamera görüntüleri, koşul başına 60 kare:
 
-`kaynak/` içinde: `python3 test/gen.py 200 99 && node test/run.js`
+| Koşul | Doğru | Yanlış |
+|---|---|---|
+| Normal; 30° ve 45° eğik; gölge; gürültü | 300 / 300 | 0 |
+| Bulanık (sigma 2,2 ve 3,5 piksel) | 120 / 120 | 0 |
+| Küçük (etiket 300, 200, 150 piksel) | 176 / 180 | 0 |
+| Hareketli (8 ve 14 piksel) | 112 / 120 | 0 |
+| Kod içermeyen | | 0 / 60 |
+
+`python3 kaynak/testler/kamera_kareleri.py 60 2027 && node kaynak/testler/kamera_testi.js`
+
+Gerçek kamera ile sistemli ölçüm henüz yapılmadı.
 
 ## Simülasyon testi
 
-100 görev (40 normal, 30 loş, 30 parlamalı ışık): 500 etiketin 500'ü okundu, 152 arızanın 152'si bulundu, çarpma olmadı. Konum hatası ortalama 4,0 cm'den 0,8 cm'ye indi. Bunlar benzetim sonucudur, robotlar henüz üretilmedi.
+100 görev (40 normal, 30 loş, 30 parlamalı ışık): 500 etiketin 500'ü okundu, 159 arızanın 159'u bulundu, çarpma olmadı. Konum hatası ortalama 3,9 cm'den 0,7 cm'ye indi. Parlamada karelerin yarıdan fazlası ilk bakışta okunamadı; robot başka açıdan bakarak okudu. Bunlar benzetim sonucudur, robotlar henüz üretilmedi.
 
-`node kaynak/test/sim_cekirdek.mjs 60` sürüş ve görev mantığını ideal kamerayla, `node kaynak/test/sim_tarayici.js normal 40 5000` tam zinciri Chrome içinde sınar.
+`node kaynak/testler/sim_cekirdek.mjs 60` sürüş ve görev mantığını ideal kamerayla, `node kaynak/testler/sim_tarayici.cjs normal 40 5000` tam zinciri Chrome içinde sınar.
 
 Yazılımın hazırlanmasında yapay zekâ destekli araçlardan yararlanılmıştır.

@@ -88,7 +88,7 @@ h1{font-size:28px;line-height:1.1;margin:0}
 const MODE='/*MODE*/',SITE='/*SITE*/'==='1';
 const $=i=>document.getElementById(i),U=self.UDili,A=self.Android||null;
 const mem={get(k){try{return localStorage.getItem('udili.'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('udili.'+k,v)}catch(e){}}};
-const SAMPLES=[['YTÜ','https://www.yildiz.edu.tr'],['Ufuk Sakarya, AVESİS','https://avesis.yildiz.edu.tr/usakarya'],['Kontrol noktası 3','KN-3']];
+const SAMPLES=[['Ufuk Sakarya, AVESİS','https://avesis.yildiz.edu.tr/usakarya'],['YTÜ','https://www.yildiz.edu.tr'],['Türkçe metin','ğüşiöç çalışıyor'],['Örnek ödeme',U.odemeMetni({iban:'TR33 0006 1005 1978 6457 8413 26',ad:'Hasan Yıldız',tutar:'150,50'})]];
 
 /* ---- sekmeler ---- */
 function tab(n){$('scan').hidden=n!=='scan';$('make').hidden=n!=='make';$('tScan').setAttribute('aria-selected',n==='scan');$('tMake').setAttribute('aria-selected',n==='make');if(n!=='scan')stop();else if(A)startCam()}
@@ -99,7 +99,7 @@ let cur='';
 const norm=t=>/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}([\/?#]\S*)?$/i.test(t)?'https://'+t:t;
 function render(){
   const raw=$('txt').value.trim(),t=norm(raw);mem.set('text',raw);
-  try{const e=U.encode(t);$('code').innerHTML=$('full').innerHTML=U.svg(t);$('code').hidden=false;cur=t;$('info').className='';$('info').textContent=(t!==raw?'Kodun içindeki adres: '+t+'. ':'')+e.rows.length+' satır U, '+e.rows.length*16+' kod çizgisi. '+Math.floor((e.parity-2)/2)+' bozuk sembole kadar kendini düzeltir.'}
+  try{const e=U.kodla(t),p=e.plan;$('code').innerHTML=$('full').innerHTML=U.svg(t);$('code').hidden=false;cur=t;$('info').className='';$('info').textContent=(t!==raw?'Kodun içindeki adres: '+t+'. ':'')+p.satirSayisi+' satır U, '+p.satirSayisi*p.cubukSayisi+' çubuk. '+p.duzeltilebilir+' yanlış çubuğa kadar kendini düzeltir.'}
   catch(e){cur='';$('code').hidden=true;$('info').className='err';$('info').textContent=e.message}
   $('save').disabled=$('big').disabled=!cur;
 }
@@ -113,15 +113,15 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 addEventListener('keydown',e=>{if(e.key==='Escape')$('full').hidden=true});
 let dl=null;if(self.claude&&claude.use)claude.use('downloads').then(d=>{dl=d;if(!d)$('save').hidden=true}).catch(()=>{});
 $('save').onclick=()=>{
-  const c=document.createElement('canvas');U.draw(c,cur,40);const name='udili-'+cur.replace(/^https?:\/\/(www\.)?/,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').slice(0,40)+'.png';
+  const c=document.createElement('canvas');U.ciz(c,cur,40);const name='udili-'+cur.replace(/^https?:\/\/(www\.)?/,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').slice(0,40)+'.png';
   if(A){$('info').textContent=A.savePng(name,c.toDataURL('image/png').split(',')[1]);return}
   c.toBlob(async b=>{try{if(dl)await dl.save({filename:name,data:b});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}}catch(e){$('info').textContent='Dosya kaydedilmedi.'}},'image/png');
 };
 
 /* ---- cozucu: ayri is parcacigi, olmazsa ayni is parcacigi ---- */
 let wk=null,wait=null;
-try{wk=new Worker(URL.createObjectURL(new Blob([$('core').textContent,';onmessage=e=>{const{d,w,h}=e.data;let r=null;try{r=UDili.decodeGray(UDili.toGray(new Uint8Array(d),w,h),w,h)}catch(x){}postMessage(r)}'],{type:'text/javascript'})));wk.onmessage=e=>{const f=wait;wait=null;f&&f(e.data)};wk.onerror=()=>{wk=null;const f=wait;wait=null;f&&f(null)}}catch(e){wk=null}
-const decode=im=>new Promise(ok=>{if(wk&&!wait){wait=ok;wk.postMessage({d:im.data.buffer,w:im.width,h:im.height},[im.data.buffer])}else ok(U.decodeGray(U.toGray(im.data,im.width,im.height),im.width,im.height))});
+try{wk=new Worker(URL.createObjectURL(new Blob([$('core').textContent,';onmessage=e=>{const{d,w,h}=e.data;let r=null;try{r=UDili.coz(UDili.griyeCevir(new Uint8Array(d),w,h),w,h)}catch(x){}postMessage(r)}'],{type:'text/javascript'})));wk.onmessage=e=>{const f=wait;wait=null;f&&f(e.data)};wk.onerror=()=>{wk=null;const f=wait;wait=null;f&&f(null)}}catch(e){wk=null}
+const decode=im=>new Promise(ok=>{if(wk&&!wait){wait=ok;wk.postMessage({d:im.data.buffer,w:im.width,h:im.height},[im.data.buffer])}else ok(U.coz(U.griyeCevir(im.data,im.width,im.height),im.width,im.height))});
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
 function grab(src,w,h,max){const s=Math.min(1,max/Math.max(w,h));cv.width=Math.round(w*s);cv.height=Math.round(h*s);cx.drawImage(src,0,0,cv.width,cv.height);return cx.getImageData(0,0,cv.width,cv.height)}
 
@@ -149,7 +149,7 @@ async function loop(id){
   while(id===run){
     if(vid.videoWidth&&vid.readyState>1){
       const im=grab(vid,vid.videoWidth,vid.videoHeight,1280),w=im.width,h=im.height,r=await decode(im);if(id!==run)return;
-      if(r){mark(r.corners,w,h);if(r.fixed===0||r.text===last){done(r);return}last=r.text}else clear();
+      if(r){mark(r.koseler,w,h);if(r.duzeltilen===0||r.metin===last){done(r);return}last=r.metin}else clear();
     }
     await new Promise(f=>setTimeout(f,30));
   }
@@ -160,8 +160,9 @@ function mark(q,w,h){
 }
 function link(t){try{const u=new URL(t);return u.protocol==='https:'||u.protocol==='http:'?u:null}catch(e){return null}}
 function done(r){
-  if(!vid.hidden)vid.pause();run++;const u=link(r.text);
-  $('rt').textContent=r.text;$('ri').textContent=(u?'Açılacak site: '+u.hostname:'Metin')+' · '+r.rows+' satır'+(r.fixed?' · '+r.fixed+' sembol düzeltildi':'');
+  if(!vid.hidden)vid.pause();run++;const u=link(r.metin),o=U.odemeOku(r.metin);
+  $('rt').textContent=o?o.ad+(o.tutar?', '+o.tutar+' TL':''):r.metin;
+  $('ri').textContent=(u?'Açılacak site: '+u.hostname:o?'IBAN '+o.iban+(o.aciklama?' · '+o.aciklama:''):'Metin')+' · '+r.satir+' satır'+(r.duzeltilen?' · '+r.duzeltilen+' çubuk düzeltildi':'');
   $('open').hidden=!u;if(u)$('open').href=u.href;$('res').hidden=false;$('start').hidden=$('hint').hidden=$('tools').hidden=true;
   try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
   if(A&&u&&$('auto').checked)A.open(u.href);
