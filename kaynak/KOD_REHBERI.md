@@ -37,10 +37,15 @@ Harf sırası bu çalışmanın seçimidir. Başka bir tabloyla uyum gerekirse y
 - Metin çubukları olduğu gibi durur, gözle okunabilir.
 - Denge çubuğu, yedek çubuklardan hiçbiri (0,0) çıkmasın diye seçilir.
 - p yedek çubuk, yeri bilinmeyen (p - 3) / 2 yanlış çubuğu düzeltir. 3 yedek, rastgele bir şeklin kod sanılmasını önlemeye ayrılmıştır.
-- Alt alta birden çok U varsa gövde tipi satırın yerini söyler: ilk satır iki yanda, ara satırlar sağda, son satır solda çıkıntılıdır.
+- Gövde çıkıntıları kodun sınırlarını söyler: sol çıkıntı "kod bu satırda başlar", sağ çıkıntı "kod bu satırda biter" demektir. Tek satırlı kodda ikisi de vardır, ara satırda ikisi de yoktur. Bir satırın tek başına görünmesi bu yüzden tam kod sanılmaz.
 
-- Tek satırlı kod ile ara satır aynı gövde tipindedir. Okuyucu bu yüzden tek satırın altının boş olduğuna da bakar; değilse kodun yalnız bir parçası görünüyordur ve okumaz.
-- Okuyucu, denge çubuğunun kurala göre seçildiğini de denetler. Kurala uymayan blok kabul edilmez.
+
+## Okunan sonuç nasıl doğrulanır
+
+Okuyucu bulduğu metni yeniden kodlar (`cozucu.js`, `dogrula`). İki koşul aranır:
+
+1. Aynı çubuklar çıkmalıdır. Satır sayısı, denge çubuğu ve dolgu da böylece denetlenir.
+2. Bu çubuklar görüntüde ölçülen profillerin en az %80'ini açıklamalıdır. Kod olmayan bir şekil tesadüfen düzeltilse bile burada elenir.
 
 ## Örnek: "a" harfinin yolculuğu
 

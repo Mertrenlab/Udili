@@ -2,14 +2,17 @@
  * 8. ADIM - Görüntüde U gövdesini bulma.
  *
  * Bir U ve üstündeki çubuklar tek parça koyu bölgedir. Bölgenin dışbükey zarfının uzun kenarlarından
- * biri U'nun açık üst kenarıdır. O kenardan dört dış köşe, köşelerden homografi bulunur. Çubuk
- * sayısı ve gövde tipi bilinmediğinden hepsi denenir, görüntüyle en iyi uyuşanlar aday kalır.
+ * biri U'nun açık üst kenarıdır; uçları iki üst köşeyi verir. Alt köşeleri çubuklar örtebilir, bu yüzden
+ * sınır çizgileri görüntüde aşağı doğru izlenir ve bittikleri yer ölçülür. Dört köşeden homografi bulunur.
+ * Çubuk sayısı ve gövde tipi bilinmediğinden hepsi denenir, görüntüyle en iyi uyuşanlar aday kalır.
  */
-import { CUBUK_SAYILARI, GOVDE, GOVDE_KALINLIGI, ORAN, YARIM_GOVDE, cubukX, uGenisligi } from './dil.js';
+import { CUBUK_SAYILARI, GOVDE, GOVDE_KALINLIGI, GOVDE_TIPLERI, ORAN, YARIM_GOVDE, cubukX, uGenisligi } from './dil.js';
 import { disbukeyZarf, homografiBul, kesisim, medyan, ornekle, sadelestir, tasi, uzaklik } from './goruntu.js';
 
 const EN_AZ_KONTRAST = 14; // gri seviye
 const EN_AZ_UYUM = 0.8;
+const EN_KISA_KENAR = 0.03; // zarf kenarı / çevre; en geniş kodda sınır çizgisi bunun üstünde kalır
+const EN_COK_EGIKLIK = 1.8; // perspektifte boy/en oranı en çok bu kadar değişebilir
 
 /** U'nun dört dış köşesi: sol üst, sağ üst, sağ alt, sol alt (model koordinatı). */
 export function disKoseler(cubukSayisi, govde) {
@@ -74,47 +77,57 @@ function uyumOlc(goruntu, H, cubukSayisi, govde) {
 }
 
 /**
- * Alt köşeyi görüntüden bulur: sınır çizgisinin ortasından aşağı yürür, koyudan açığa geçtiği yerde durur.
- * Sınırın hemen yanındaki çubuk uzunsa zarfın kenarları neredeyse paralel olur ve kesişim güvenilmezdir.
+ * Sınır çizgisini üst köşeden aşağı izler, koyudan açığa geçtiği yeri (alt köşeyi) döndürür.
+ *   kose: üst köşe, asagi: çizginin yönü, ice: U'nun içine doğru yön (birim vektörler), birim: UnitL, piksel
  */
-function altKoseAra(goruntu, ust, digerUst, alt) {
-  const SINIR_ORTASI = 0.019; // sınır çizgisinin yarı kalınlığı / U genişliği (yaklaşık)
-  const ic = [(digerUst[0] - ust[0]) * SINIR_ORTASI, (digerUst[1] - ust[1]) * SINIR_ORTASI];
-  const bak = (t, yan) =>
-    ornekle(goruntu, [ust[0] + (alt[0] - ust[0]) * t + ic[0] * yan, ust[1] + (alt[1] - ust[1]) * t + ic[1] * yan]);
-  const pay = [0.2, 0.35, 0.5, 0.65];
-  const koyu = medyan(pay.map((t) => bak(t, 1)));
-  const acik = medyan(pay.map((t) => bak(t, -1.2)));
+function altKose(goruntu, kose, asagi, ice, birim) {
+  const bak = (boy, derinlik) =>
+    ornekle(goruntu, [
+      kose[0] + asagi[0] * boy + ice[0] * derinlik * birim,
+      kose[1] + asagi[1] * boy + ice[1] * derinlik * birim,
+    ]);
+  const cizgi = (boy) => (bak(boy, YARIM_GOVDE - 0.12) + bak(boy, YARIM_GOVDE) + bak(boy, YARIM_GOVDE + 0.12)) / 3;
+  const ornekler = [0.5, 1, 1.5, 2, 2.5].map((b) => b * birim);
+  const koyu = medyan(ornekler.map(cizgi));
+  const acik = medyan(ornekler.map((boy) => bak(boy, GOVDE_KALINLIGI + 0.4))); // sınırla ilk çubuğun arası
   if (koyu < 0 || acik - koyu < EN_AZ_KONTRAST) return null;
-  const adim = 0.5 / uzaklik(ust, alt);
-  for (let t = 0.65; t < 1.4; t += adim) {
-    if (bak(t, 1) > (koyu + acik) / 2) return [ust[0] + (alt[0] - ust[0]) * t, ust[1] + (alt[1] - ust[1]) * t];
+  for (let boy = 2.5 * birim; boy < 16 * birim; boy += 0.5) {
+    const v = cizgi(boy);
+    if (v < 0 || v > (koyu + acik) / 2) return [kose[0] + asagi[0] * boy, kose[1] + asagi[1] * boy];
   }
   return null;
 }
 
-/** Zarfın sadeleştirilmiş kenarlarından olası dörtgenleri üretir. */
-function* olasiDortgenler(goruntu, zarf, cevre, hosgoru) {
+/** Zarfın uzun kenarlarından olası üst kenarlar: iki üst köşe ve sınır çizgilerinin yönleri. */
+function* olasiUstKenarlar(zarf, cevre, hosgoru) {
   const kose = sadelestir(zarf, Math.max(1, cevre * hosgoru));
   const kenarlar = kose
     .map((a, i) => ({ a, b: kose[(i + 1) % kose.length] }))
-    .filter(({ a, b }) => uzaklik(a, b) > cevre * 0.018);
+    .filter(({ a, b }) => uzaklik(a, b) > cevre * EN_KISA_KENAR);
   const n = kenarlar.length;
-  if (n < 4) return;
-  const kenar = (i) => kenarlar[(i + n) % n];
-  const kes = (i, j) => kesisim(kenar(i).a, kenar(i).b, kenar(j).a, kenar(j).b);
-  const uzundanKisaya = kenarlar
-    .map((_, i) => i)
-    .sort((i, j) => uzaklik(kenar(j).a, kenar(j).b) - uzaklik(kenar(i).a, kenar(i).b));
-  for (const ust of uzundanKisaya.slice(0, 4)) {
-    const dortgen = [kes(ust - 1, ust), kes(ust, ust + 1), kes(ust + 1, ust + 2), kes(ust - 2, ust - 1)];
-    if (!dortgen.every(Boolean)) continue;
-    yield dortgen;
-    const [solUst, sagUst, sagAlt, solAlt] = dortgen;
-    const aranan = [solUst, sagUst, altKoseAra(goruntu, sagUst, solUst, sagAlt), altKoseAra(goruntu, solUst, sagUst, solAlt)];
-    const fark = aranan.every(Boolean) ? uzaklik(aranan[2], sagAlt) + uzaklik(aranan[3], solAlt) : 0;
-    if (fark > 1.5) yield aranan;
+  if (n < 3) return;
+  const boy = (i) => uzaklik(kenarlar[i].a, kenarlar[i].b);
+  const yon = (a, b) => [(b[0] - a[0]) / uzaklik(a, b), (b[1] - a[1]) / uzaklik(a, b)];
+  const uzundanKisaya = kenarlar.map((_, i) => i).sort((i, j) => boy(j) - boy(i));
+  for (const i of uzundanKisaya.slice(0, 4)) {
+    const [ust, sol, sag] = [kenarlar[i], kenarlar[(i + n - 1) % n], kenarlar[(i + 1) % n]];
+    const solUst = kesisim(sol.a, sol.b, ust.a, ust.b);
+    const sagUst = kesisim(ust.a, ust.b, sag.a, sag.b);
+    if (solUst && sagUst)
+      yield { solUst, sagUst, solAsagi: yon(sol.b, sol.a), sagAsagi: yon(sag.a, sag.b), ice: yon(solUst, sagUst) };
   }
+}
+
+/** Üst kenar ve varsayılan çubuk sayısından dört köşe; U'ya benzemiyorsa null. */
+function dortKose(goruntu, { solUst, sagUst, solAsagi, sagAsagi, ice }, cubukSayisi) {
+  const birim = uzaklik(solUst, sagUst) / (uGenisligi(cubukSayisi) + GOVDE_KALINLIGI);
+  const solAlt = altKose(goruntu, solUst, solAsagi, ice, birim);
+  const sagAlt = solAlt && altKose(goruntu, sagUst, sagAsagi, [-ice[0], -ice[1]], birim);
+  if (!sagAlt) return null;
+  const koseler = [solUst, sagUst, sagAlt, solAlt];
+  const beklenen = (ORAN + GOVDE_KALINLIGI + 0.5) / (uGenisligi(cubukSayisi) + GOVDE_KALINLIGI);
+  const egiklik = dortgenOrani(koseler) / beklenen;
+  return egiklik > 1 / EN_COK_EGIKLIK && egiklik < EN_COK_EGIKLIK ? koseler : null;
 }
 
 /**
@@ -123,7 +136,7 @@ function* olasiDortgenler(goruntu, zarf, cevre, hosgoru) {
  */
 export function yerindeU(goruntu, cubukSayisi, koseTahmini) {
   let eniyi = null;
-  for (const govde of Object.values(GOVDE)) {
+  for (const govde of GOVDE_TIPLERI) {
     const koseler = koseTahmini(disKoseler(cubukSayisi, govde));
     const H = homografiBul(disKoseler(cubukSayisi, govde), koseler);
     const uyum = H ? uyumOlc(goruntu, H, cubukSayisi, govde) : 0;
@@ -136,16 +149,14 @@ export function yerindeU(goruntu, cubukSayisi, koseTahmini) {
 export function uAdaylari(goruntu, bolge) {
   const zarf = disbukeyZarf(bolge.noktalar);
   const cevre = zarf.reduce((t, p, i) => t + uzaklik(p, zarf[(i + 1) % zarf.length]), 0);
-  if (zarf.length < 4 || cevre < 90) return [];
+  if (zarf.length < 3 || cevre < 90) return [];
   const eniyi = new Map();
   for (const hosgoru of [0.006, 0.01, 0.0035]) {
-    for (const koseler of olasiDortgenler(goruntu, zarf, cevre, hosgoru)) {
-      const olculen = dortgenOrani(koseler);
-      if (!olculen) continue;
+    for (const ustKenar of olasiUstKenarlar(zarf, cevre, hosgoru)) {
       for (const cubukSayisi of CUBUK_SAYILARI) {
-        const beklenen = (ORAN + GOVDE_KALINLIGI + 0.5) / (uGenisligi(cubukSayisi) + GOVDE_KALINLIGI);
-        if (olculen / beklenen > 1.8 || beklenen / olculen > 1.8) continue;
-        for (const govde of Object.values(GOVDE)) {
+        const koseler = dortKose(goruntu, ustKenar, cubukSayisi);
+        if (!koseler) continue;
+        for (const govde of GOVDE_TIPLERI) {
           const H = homografiBul(disKoseler(cubukSayisi, govde), koseler);
           const uyum = H ? uyumOlc(goruntu, H, cubukSayisi, govde) : 0;
           const anahtar = cubukSayisi + ',' + govde;

@@ -38,16 +38,15 @@ export const uGenisligi = (cubukSayisi) => cubukSayisi + 2;
 export const SATIR_ARALIGI = 2 * (YARIM_GOVDE + ORAN) + SATIR_BOSLUGU;
 
 /**
- * Gövde tipleri (tez, Şekil 3.2): 1 birimlik kısa çıkıntı solda, sağda ya da iki yanda.
- * Çıkıntı okuyucuya UnitL'yi verir. Çok satırlı kodda satırın yerini de söyler.
+ * Gövde çıkıntıları (tez, Şekil 3.2): sınır çizgisi ufkun altına 1 birim uzar. Burada anlamları şudur:
+ *   SOL çıkıntı: kod bu satırda başlar.   SAG çıkıntı: kod bu satırda biter.
+ * Tek satırlı kodda ikisi de vardır, ara satırda ikisi de yoktur. Böylece görünen her satır, kodun tamamı
+ * mı yoksa bir parçası mı olduğunu kendisi söyler.
  */
-export const GOVDE = { SOL: 1, SAG: 2, IKI_YAN: 3 };
+export const GOVDE = { SOL: 1, SAG: 2 };
+export const GOVDE_TIPLERI = [0, GOVDE.SOL, GOVDE.SAG, GOVDE.SOL | GOVDE.SAG];
 
-export function govdeTipi(satir, satirSayisi) {
-  if (satirSayisi === 1) return GOVDE.SAG;
-  if (satir === 0) return GOVDE.IKI_YAN;
-  return satir === satirSayisi - 1 ? GOVDE.SOL : GOVDE.SAG;
-}
+export const govdeTipi = (satir, satirSayisi) => (satir === 0 ? GOVDE.SOL : 0) | (satir === satirSayisi - 1 ? GOVDE.SAG : 0);
 
 /** Çubuğun iki uzunluğunu tek sayıda tutarız: yukari * 7 + asagi. 0 kullanılmaz. */
 export const cubukKodu = (yukari, asagi) => yukari * (ORAN + 1) + asagi;

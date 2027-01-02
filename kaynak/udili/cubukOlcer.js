@@ -69,61 +69,59 @@ function kabaBoy(profil) {
   return Math.min(ORAN, Math.round(BASLANGIC + alan / tepe / ORNEK));
 }
 
+/** j. çubuğun soldaki ve sağdaki komşusunun ideal profilleri. */
+const komsular = (satir, j, yon) => [IDEAL[satir[j - 1]?.[yon] ?? 0], IDEAL[satir[j + 1]?.[yon] ?? 0]];
+
+/** Verilen boylar için profilleri en iyi açıklayan A (solma) ve B (taşma): en küçük kareler. */
+function modelOturt(satirlar, boylar) {
+  let [aa, ab, bb, ay, by] = [1e-6, 0, 1e-2, 0, 0];
+  satirlar.forEach((satir, s) =>
+    satir.forEach((ikiYon, j) => {
+      for (const yon of [YUKARI, ASAGI]) {
+        const kendi = IDEAL[boylar[s][j][yon]];
+        const [sol, sag] = komsular(boylar[s], j, yon);
+        for (let i = 0; i < PROFIL_UZUNLUGU; i++) {
+          const komsu = sol[i] + sag[i];
+          aa += kendi[i] * kendi[i];
+          ab += kendi[i] * komsu;
+          bb += komsu * komsu;
+          ay += kendi[i] * ikiYon[yon][i];
+          by += komsu * ikiYon[yon][i];
+        }
+      }
+    }),
+  );
+  const payda = aa * bb - ab * ab;
+  const A = Math.max(0.08, (ay * bb - by * ab) / payda);
+  const B = Math.max(-0.6 * A, Math.min(0.1 * A, (by * aa - ay * ab) / payda));
+  return { A, B };
+}
+
+/** Çubuk "boy" uzunluğunda olsaydı model ile ölçülen profil arasındaki kare hata. */
+function kareHata(profil, boy, [sol, sag], { A, B }) {
+  const kendi = IDEAL[boy];
+  let hata = 0;
+  for (let i = 0; i < PROFIL_UZUNLUGU; i++) hata += (profil[i] - A * kendi[i] - B * (sol[i] + sag[i])) ** 2;
+  return hata;
+}
+
 /**
  * satirlar: her satırın profilleri. Dönüş:
- *   boylar[s][j] = [yukari, asagi],  guven[s][j] = en iyi ile ikinci seçenek arasındaki fark,  solma = A
+ *   boylar[s][j] = [yukari, asagi],  guven[s][j] = en iyi ile ikinci seçenek arasındaki fark
  */
 export function boylariOlc(satirlar) {
   const boylar = satirlar.map((satir) => satir.map((ikiYon) => ikiYon.map((p) => kabaBoy(p))));
   const guven = satirlar.map((satir) => satir.map(() => 0));
-  const komsular = (s, j, yon) => [IDEAL[boylar[s][j - 1]?.[yon] ?? 0], IDEAL[boylar[s][j + 1]?.[yon] ?? 0]];
-  let A = 1;
-  let B = 0;
-
-  const katsayilariBul = () => {
-    let [aa, ab, bb, ay, by] = [1e-6, 0, 1e-2, 0, 0];
-    satirlar.forEach((satir, s) =>
-      satir.forEach((ikiYon, j) => {
-        for (const yon of [YUKARI, ASAGI]) {
-          const kendi = IDEAL[boylar[s][j][yon]];
-          const [sol, sag] = komsular(s, j, yon);
-          for (let i = 0; i < PROFIL_UZUNLUGU; i++) {
-            const komsu = sol[i] + sag[i];
-            aa += kendi[i] * kendi[i];
-            ab += kendi[i] * komsu;
-            bb += komsu * komsu;
-            ay += kendi[i] * ikiYon[yon][i];
-            by += komsu * ikiYon[yon][i];
-          }
-        }
-      }),
-    );
-    const payda = aa * bb - ab * ab;
-    A = Math.max(0.08, (ay * bb - by * ab) / payda);
-    B = Math.max(-0.6 * A, Math.min(0.1 * A, (by * aa - ay * ab) / payda));
-  };
-
-  /** Her olası boy için modelle profil arasındaki kare hata. */
-  const hatalar = (s, j, yon) => {
-    const profil = satirlar[s][j][yon];
-    const [sol, sag] = komsular(s, j, yon);
-    return IDEAL.map((kendi) => {
-      let hata = 0;
-      for (let i = 0; i < PROFIL_UZUNLUGU; i++) hata += (profil[i] - A * kendi[i] - B * (sol[i] + sag[i])) ** 2;
-      return hata;
-    });
-  };
-
   for (let tur = 0; tur < 5; tur++) {
-    katsayilariBul();
+    const model = modelOturt(satirlar, boylar);
     let degisen = 0;
     satirlar.forEach((satir, s) =>
       satir.forEach((ikiYon, j) => {
         const secim = [YUKARI, ASAGI].map((yon) => {
-          const h = hatalar(s, j, yon);
+          const h = IDEAL.map((_, boy) => kareHata(ikiYon[yon], boy, komsular(boylar[s], j, yon), model));
           const boy = h.indexOf(Math.min(...h));
           const ikinci = Math.min(...h.filter((_, b) => b !== boy));
-          return { boy, fark: (ikinci - h[boy]) / (A * A * ORNEK), birEksigi: h[1] - h[0] };
+          return { boy, fark: (ikinci - h[boy]) / (model.A * model.A * ORNEK), birEksigi: h[1] - h[0] };
         });
         if (!secim[YUKARI].boy && !secim[ASAGI].boy) {
           // (0, 0) olamaz: bir birimlik çubuğa daha yakın olan yönü seç, güveni sıfırla
@@ -139,5 +137,25 @@ export function boylariOlc(satirlar) {
     );
     if (!degisen && tur) break;
   }
-  return { boylar, guven, solma: A };
+  return { boylar, guven };
+}
+
+/**
+ * Bu boylar, ölçülen profillerin ne kadarını açıklıyor? 1: görüntü tam bu çubuklar, 0: ilgisiz.
+ * (İstatistikteki R^2: 1 - açıklanamayan / toplam.)
+ */
+export function aciklananOran(satirlar, boylar) {
+  const model = modelOturt(satirlar, boylar);
+  let kalan = 0;
+  let toplam = 1e-9;
+  satirlar.forEach((satir, s) =>
+    satir.forEach((ikiYon, j) => {
+      if (ikiYon.eksik) return;
+      for (const yon of [YUKARI, ASAGI]) {
+        kalan += kareHata(ikiYon[yon], boylar[s][j][yon], komsular(boylar[s], j, yon), model);
+        for (const v of ikiYon[yon]) toplam += v * v;
+      }
+    }),
+  );
+  return 1 - kalan / toplam;
 }

@@ -2,15 +2,19 @@
  * 11. ADIM - Çözücü: gri görüntü -> metin.
  *
  *   eşikle -> koyu bölgeler -> U adayları -> alt alta U'ları grupla -> ince ayar
- *   -> çubuk boylarını ölç -> Reed-Solomon ile düzelt -> metne çevir
+ *   -> çubuk boylarını ölç -> Reed-Solomon ile düzelt -> metne çevir -> DOĞRULA
+ *
+ * Doğrulama tek ilkeye dayanır: okunan metin yeniden kodlandığında aynı çubukları vermeli ve bu çubuklar
+ * görüntüde ölçülenleri açıklamalıdır. Kod olmayan bir şekil tesadüfen düzeltilse bile burada elenir.
  */
-import { EN_COK_SATIR, GOVDE, ORAN, SATIR_ARALIGI, SATIR_BOSLUGU, YARIM_GOVDE, cubukKodu, cubukX, uGenisligi } from './dil.js';
+import { EN_COK_SATIR, GOVDE, ORAN, SATIR_ARALIGI, YARIM_GOVDE, cubukKodu, cubukX, uGenisligi } from './dil.js';
 import { cubuklariMetneCevir } from './alfabe.js';
-import { boylariOlc, profilleriCikar } from './cubukOlcer.js';
-import { bolgeleriBul, esikle, geriTasi, homografiBul, ornekle, tasi } from './goruntu.js';
+import { aciklananOran, boylariOlc, profilleriCikar } from './cubukOlcer.js';
+import { bolgeleriBul, esikle, geriTasi, homografiBul, tasi } from './goruntu.js';
 import { inceAyar } from './inceAyar.js';
+import { kodla } from './kodlayici.js';
 import { etiketBoyutu, planYap } from './plan.js';
-import { SAGLAMA, blokTamamla, duzelt } from './reedSolomon.js';
+import { SAGLAMA, duzelt } from './reedSolomon.js';
 import { disKoseler, uAdaylari, yerindeU } from './uBulucu.js';
 
 /** Eşikleme ayarları: [görüntünün kısa kenarı / yarıçap, pay]. Sırayla denenir. */
@@ -22,12 +26,13 @@ const ESIKLER = [
 const EN_COK_BOLGE = 100;
 const ZAYIF_GUVEN = 0.4;
 const SAGLAM_GUVEN = 0.6;
+const EN_AZ_ACIKLANAN = 0.8; // yapay karelerde gerçek kodların en düşüğü 0.88
 
 /** Ölçülen çubukları bloklara ayırıp düzeltir ve metne çevirir. */
 function cubuklariCoz(boylar, guven, plan) {
   const kodlar = boylar.flat().map(([yukari, asagi]) => cubukKodu(yukari, asagi));
   const guvenler = guven.flat();
-  const metinKodlari = new Array(plan.kapasite);
+  const duzeltilmis = new Array(kodlar.length);
   let duzeltilen = 0;
   for (let b = 0; b < plan.blokSayisi; b++) {
     const blok = kodlar.filter((_, i) => i % plan.blokSayisi === b);
@@ -42,14 +47,19 @@ function cubuklariCoz(boylar, guven, plan) {
       sonuc = duzelt(blok, plan.yedekSayisi, zayiflar.slice(0, adet));
       if (sonuc) break;
     }
-    if (!sonuc || sonuc.blok.includes(0)) return null; // (0, 0) çubuğu olamaz
-    const veri = sonuc.blok.slice(0, plan.veriSayisi);
-    if (blokTamamla(veri, plan.yedekSayisi).some((kod, i) => kod !== sonuc.blok[i])) return null; // denge kuralı
+    if (!sonuc) return null;
     duzeltilen += sonuc.duzeltilen;
-    for (let i = 0; i < plan.veriSayisi; i++) metinKodlari[i * plan.blokSayisi + b] = sonuc.blok[i];
+    sonuc.blok.forEach((kod, i) => (duzeltilmis[i * plan.blokSayisi + b] = kod));
   }
-  const metin = cubuklariMetneCevir(metinKodlari);
-  return metin && { metin, duzeltilen };
+  const metin = cubuklariMetneCevir(duzeltilmis.slice(0, plan.kapasite));
+  return metin && { metin, duzeltilen, kodlar: duzeltilmis };
+}
+
+/** Okunan metni yeniden kodlar; çubuklar aynı çıkmalı ve görüntüde ölçülenleri açıklamalıdır. */
+function dogrula({ metin, kodlar }, plan, profiller) {
+  const beklenen = kodla(metin, { cubukSayisi: plan.cubukSayisi }).satirlar.map((satir) => satir.cubuklar);
+  const ayni = beklenen.flat().length === kodlar.length && beklenen.flat().every(([y, a], i) => cubukKodu(y, a) === kodlar[i]);
+  return ayni && aciklananOran(profiller, beklenen) > EN_AZ_ACIKLANAN;
 }
 
 /** Aynı koda ait U'ları toplar: bir U'nun homografisi diğerlerinin nerede olması gerektiğini söyler. */
@@ -124,31 +134,15 @@ function eksikSatirlariBul(goruntu, grup) {
   };
   for (let i = grup[0].sira; i > grup.at(-1).sira; i--) if (!grup.some((g) => g.sira === i)) ara(i);
   const sigar = () => grup[0].sira - grup.at(-1).sira + 1 < EN_COK_SATIR;
-  while (sigar() && grup[0].aday.govde !== GOVDE.IKI_YAN && ara(grup[0].sira + 1));
-  while (sigar() && grup.at(-1).aday.govde !== GOVDE.SOL && ara(grup.at(-1).sira - 1));
+  while (sigar() && !(grup[0].aday.govde & GOVDE.SOL) && ara(grup[0].sira + 1));
+  while (sigar() && !(grup.at(-1).aday.govde & GOVDE.SAG) && ara(grup.at(-1).sira - 1));
   return grup;
 }
 
-/** Gövde tipleri ilk ve son satırı işaretler; uçta eksik satır varsa aralık bir satır genişletilir. */
+/** Kodun ilk ve son satırı. Ucu görünmeyen kodda o yönde bir satır daha olduğu varsayılır. */
 function satirAraligiBul(grup) {
   const [ust, alt] = [grup[0], grup.at(-1)];
-  if (grup.length === 1 && ust.aday.govde === GOVDE.SAG) return [ust.sira, alt.sira];
-  return [ust.sira + (ust.aday.govde === GOVDE.IKI_YAN ? 0 : 1), alt.sira - (alt.aday.govde === GOVDE.SOL ? 0 : 1)];
-}
-
-/**
- * Tek satırlı kod ile çok satırlı kodun ara satırı aynı gövde tipindedir. Ara satırın altında, 1 birim
- * sonra alttaki U'nun sınır çizgileri başlar; tek satırlı kodun altı ise boştur. Orası dolu ya da tümüyle
- * kadraj dışıysa kodun yalnız bir parçası görünüyordur, okunmaz.
- */
-function altiBos(goruntu, H, cubukSayisi) {
-  const bak = (x, y) => ornekle(goruntu, tasi(H, x, y));
-  const altSinir = -(YARIM_GOVDE + ORAN + SATIR_BOSLUGU + 0.25);
-  const sag = uGenisligi(cubukSayisi);
-  const koyu = (bak(0, 1) + bak(sag, 1)) / 2;
-  const acik = bak(0.75, 1);
-  const gorunen = [bak(0, altSinir), bak(sag, altSinir)].filter((v) => v >= 0);
-  return gorunen.some((v) => v > (koyu + acik) / 2); // ara satırda ikisi de koyu olurdu
+  return [ust.sira + (ust.aday.govde & GOVDE.SOL ? 0 : 1), alt.sira - (alt.aday.govde & GOVDE.SAG ? 0 : 1)];
 }
 
 function grubuCoz(goruntu, grup) {
@@ -170,15 +164,19 @@ function grubuCoz(goruntu, grup) {
   const plan = siralar.length <= EN_COK_SATIR && planYap(cubukSayisi, siralar.length);
   if (!plan) return null;
 
-  if (siralar.length === 1 && !altiBos(goruntu, H, cubukSayisi)) return null;
-
   const oku = (homografiSec) => {
     const profiller = siralar.map((s) => profilleriCikar(goruntu, homografiSec(s), cubukSayisi, s * SATIR_ARALIGI));
     if (profiller.some((p) => !p)) return null;
     const olcum = boylariOlc(profiller);
-    return olcum.solma < 0.1 ? null : { ...olcum, sonuc: cubuklariCoz(olcum.boylar, olcum.guven, plan) };
+    const sonuc = cubuklariCoz(olcum.boylar, olcum.guven, plan);
+    return { ...olcum, sonuc: sonuc && dogrula(sonuc, plan, profiller) ? sonuc : null };
   };
-  const tamam = (sonuc) => ({ ...sonuc, plan, koseler: kodKoseleri(H, plan, ust * SATIR_ARALIGI, alt * SATIR_ARALIGI) });
+  const tamam = ({ metin, duzeltilen }) => ({
+    metin,
+    duzeltilen,
+    plan,
+    koseler: kodKoseleri(H, plan, ust * SATIR_ARALIGI, alt * SATIR_ARALIGI),
+  });
 
   let okuma = oku(() => H);
   for (let tur = 0; okuma && !okuma.sonuc && tur < 2; tur++) {

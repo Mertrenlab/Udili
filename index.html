@@ -21,7 +21,7 @@ table{border-collapse:collapse;width:100%;max-width:820px}th,td{text-align:right
 <section><h2>Bir görev nasıl geçiyor</h2><div class="ad">
 <div><img src="gorsel/okuma.jpg" alt="Denetçi robot kazanın önündeki U Dili etiketini okuyor"><h3>Okur ve yerini düzeltir</h3><p>Denetçi her noktada duvardaki U Dili kodunu kamerasıyla okur. Kodun görüntüdeki köşelerinden kendi konum hatasını bulup düzeltir, sonra sıcaklığı ölçer.</p></div>
 <div><img src="gorsel/ekran.jpg" alt="Denetçi robot sonucu ekranında U Dili koduyla gösteriyor, Yardımcı okuyor"><h3>Arızayı U Dili ile söyler</h3><p>Tur bitince arızalı noktaları ekranında kod olarak gösterir. Yardımcı bu ekranı kamerasıyla okur. Aralarında kablosuz bağlantı yoktur.</p></div>
-<div><img src="gorsel/mudahale.jpg" alt="Yardımcı robot kompresörü soğutuyor"><h3>Yardımcı müdahale eder</h3><p>Yardımcı arızalı makineye gider, etiketi okuyup doğru yerde olduğunu anlar ve soğutur. Görev raporu da bir U Dili kodudur, telefonla okutulur.</p></div></div></section>
+<div><img src="gorsel/mudahale.jpg" alt="Yardımcı robot elektrik panosunu soğutuyor"><h3>Yardımcı müdahale eder</h3><p>Yardımcı arızalı makineye gider, etiketi okuyup doğru yerde olduğunu anlar ve soğutur. Görev raporu da bir U Dili kodudur, telefonla okutulur.</p></div></div></section>
 <section id="dil"><h2>Kod nasıl çalışıyor</h2>
 <div class="dl"><div>
 <p>Her çubuk bir karakterdir. Çubuk, ufuk çizgisinden aynı anda yukarı ve aşağı uzanabilir; her yönde 0-6 birim. İkisi birden 0 olamadığı için bir çubuk <span style="white-space:nowrap">7 × 7 − 1 = 48</span> değer alır.</p>
@@ -32,10 +32,10 @@ table{border-collapse:collapse;width:100%;max-width:820px}th,td{text-align:right
 <h3 class="th">Harf tablosu (yukarı, aşağı)</h3><div id="tablo"></div></section>
 <section><h2>Araçlar</h2><div class="ar"><a href="demo/"><b>Simülasyon</b><span>Arıza ver, engel koy, ışığı boz, robotu izle</span></a><a href="okuyucu/"><b>Okuyucu</b><span>U Dili kodunu telefon kamerasıyla oku</span></a><a href="uretici/"><b>Kod üretici</b><span>Web adresini ya da metni koda çevir</span></a><a href="robot/"><b>Robot tasarımı</b><span>İki robotu döndür, parçalarına ayır</span></a><a href="indir/U-Dili-Okuyucu.apk" download><b>Android uygulaması</b><span>Okuyucunun telefona kurulan hâli (APK)</span></a><a href="https://github.com/Mertrenlab/Udili"><b>Kaynak kod</b><span>GitHub deposu</span></a></div></section>
 <section><h2>Simülasyon test sonuçları</h2><table><thead><tr><th>Işık</th><th>Görev</th><th>Okunan etiket</th><th>Bulunan arıza</th><th>Çarpma</th><th>Konum hatası</th></tr></thead><tbody>
-<tr><th>Normal</th><td>40</td><td>200 / 200</td><td>63 / 63</td><td>0</td><td>3,9 → 0,7 cm</td></tr>
-<tr><th>Loş</th><td>30</td><td>150 / 150</td><td>48 / 48</td><td>0</td><td>4,3 → 0,8 cm</td></tr>
-<tr><th>Etikette parlama</th><td>30</td><td>150 / 150</td><td>48 / 48</td><td>0</td><td>3,6 → 0,6 cm</td></tr></tbody></table>
-<p class="nt">Konum hatası, etiketi okumadan önceki ve sonraki ortalamadır; okuduktan sonraki en büyük hata 2,8 cm. Parlamada çekilen 614 karenin 386’sı ilk bakışta okunamadı, robot yana kayıp başka açıdan okudu. Verilen arızalar en az 6 °C, karar eşiği 3,5 °C.</p>
+<tr><th>Normal</th><td>40</td><td>200 / 200</td><td>60 / 60</td><td>0</td><td>4,0 → 0,7 cm</td></tr>
+<tr><th>Loş</th><td>30</td><td>150 / 150</td><td>45 / 45</td><td>0</td><td>4,4 → 0,8 cm</td></tr>
+<tr><th>Etikette parlama</th><td>30</td><td>150 / 150</td><td>46 / 46</td><td>0</td><td>3,4 → 0,6 cm</td></tr></tbody></table>
+<p class="nt">Konum hatası, etiketi okumadan önceki ve sonraki ortalamadır; okuduktan sonraki en büyük hata 3,0 cm. Parlamada çekilen 589 karenin 363’ü okunamadı, robot yana kayıp başka açıdan okudu. Verilen arızalar en az 6 °C, karar eşiği 3,5 °C.</p>
 <p class="nt">Robot kamerasının gördüğü her kare 3B sahneden çizilir ve sitedeki okuyucunun aynısıyla çözülür. Yine de bunlar simülasyon sonuçlarıdır. Robotlar henüz üretilmedi, gerçek kamera ve basılı etiketle ölçüm yapılmadı.</p></section>
 </main>
 <footer><div class="ic"><p>Yöntem: Prof. Dr. Ufuk Sakarya, Robotik U Dili, <a href="https://patents.google.com/patent/WO2024063722A1/en">WO2024063722A1</a> ve <a href="https://doi.org/10.1007/s11760-023-02713-w">SIViP 18(1), 2024</a>. İki yönlü çubuk, kod çarpanı ve gövde tipleri için ayrıca Yasemin Yılmazoğlu’nun YTÜ tezi (2025), 3. bölüm. Oran 6 ve 48 karakterlik alfabe danışmanımızın önerisidir. Okuyucu ve kodlayıcı bu tariflere göre bağımsız yazıldı; harf sırası, hata düzeltme ve satır düzeni bu çalışmanındır.</p><p>YTÜ Elektronik ve Haberleşme Mühendisliği, Tasarım Projesi. Ahmet Yurdakul, Mert Yılmaz. Yazılım yapay zekâ destekli araçlarla geliştirildi.</p></div></footer>
